@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JoyBox — A Parcel's Tragic (then Joyful) Tale</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --marigold:#FFB703;
+    --marigold-deep:#F79A00;
+    --ink:#1B1464;
+    --coral:#FF4D6D;
+    --teal:#00B4A0;
+    --cream:#FFF6E5;
+    --sky:#BDE8FF;
+    --night:#2A2170;
+    --white:#fff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:'Space Grotesk',sans-serif;
+    color:var(--ink);
+    background:var(--marigold);
+    overflow-x:hidden;
+  }
+  h1,h2,.comic{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;}
+
+  .scene{
+    min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:60px 24px;
+    position:relative;
+    overflow:hidden;
+  }
+
+  /* ---------- shared comic bits ---------- */
+  .panel-label{
+    background:var(--ink);color:var(--marigold);
+    font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+    font-size:13px;padding:8px 18px;border-radius:999px;
+    margin-bottom:22px;
+  }
+  .bubble{
+    background:var(--white);
+    border:3.5px solid var(--ink);
+    border-radius:22px;
+    padding:14px 20px;
+    font-weight:700;font-size:clamp(15px,2.2vw,20px);
+    position:relative;
+    box-shadow:5px 5px 0 var(--ink);
+    max-width:340px;
+  }
+  .bubble::after{
+    content:"";position:absolute;bottom:-16px;left:36px;
+    border:10px solid transparent;border-top-color:var(--ink);
+  }
+  .bubble.right::after{left:auto;right:36px;}
+  .sticker{
+    font-family:'Bricolage Grotesque',sans-serif;font-weight:800;
+    background:var(--coral);color:#fff;
+    border:4px solid var(--ink);
+    padding:10px 22px;border-radius:16px;
+    transform:rotate(-6deg);
+    box-shadow:6px 6px 0 var(--ink);
+    font-size:clamp(22px,4vw,38px);
+    display:inline-block;
+  }
+  .char{font-size:clamp(64px,10vw,110px);line-height:1;filter:drop-shadow(4px 6px 0 rgba(27,20,100,.25));}
+  .caption{font-size:clamp(15px,2vw,19px);font-weight:500;max-width:52ch;text-align:center;margin-top:18px;line-height:1.5;}
+  .caption b{color:var(--coral);}
+
+  /* reveal-on-scroll */
+  .reveal{opacity:0;transform:translateY(40px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.9,.3,1.2);}
+  .reveal.in{opacity:1;transform:none;}
+  .reveal.d1{transition-delay:.15s}.reveal.d2{transition-delay:.35s}.reveal.d3{transition-delay:.55s}.reveal.d4{transition-delay:.75s}
+
+  /* ---------- SCENE 0: title ---------- */
+  #s0{background:var(--marigold);text-align:center;}
+  #s0 h1{font-size:clamp(44px,8vw,96px);line-height:.95;}
+  #s0 h1 span{color:var(--coral);}
+  #s0 .subtitle{font-size:clamp(16px,2.4vw,22px);font-weight:500;margin-top:18px;}
+  .scroll-cue{margin-top:44px;font-weight:700;animation:bob 1.4s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(12px)}}
+  .float{position:absolute;font-size:36px;opacity:.5;animation:drift 8s ease-in-out infinite;pointer-events:none;}
+  @keyframes drift{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-24px) rotate(10deg)}}
+
+  /* ---------- SCENE 1: student in class ---------- */
+  #s1{background:var(--cream);}
+  .stage{display:flex;align-items:flex-end;gap:clamp(20px,6vw,80px);flex-wrap:wrap;justify-content:center;}
+  .actor{display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .phone-buzz{animation:none;}
+  #s1.play .phone-buzz{animation:buzz .18s linear infinite;}
+  @keyframes buzz{0%{transform:rotate(0) translateX(0)}25%{transform:rotate(-3deg) translateX(-3px)}75%{transform:rotate(3deg) translateX(3px)}100%{transform:rotate(0)}}
+  .missed{
+    background:var(--coral);color:#fff;border:3px solid var(--ink);
+    border-radius:14px;padding:8px 16px;font-weight:700;
+    box-shadow:4px 4px 0 var(--ink);
+  }
+  #s1.play .missed{animation:pulse .9s infinite;}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+  .prof-glare{font-size:clamp(48px,7vw,80px);}
+
+  /* ---------- SCENE 2: THE YEET ---------- */
+  #s2{background:var(--sky);}
+  .yeet-stage{position:relative;width:min(900px,94vw);height:380px;}
+  .gate{
+    position:absolute;right:0;bottom:0;width:120px;height:300px;
+    background:repeating-linear-gradient(90deg,var(--ink) 0 10px,transparent 10px 26px);
+    border-top:8px solid var(--ink);
+  }
+  .gate-label{position:absolute;right:6px;bottom:310px;font-weight:700;font-size:13px;letter-spacing:.1em;}
+  .rider{
+    position:absolute;left:6%;bottom:12px;
+    font-size:clamp(56px,9vw,92px);
+  }
+  #s2.play .rider{animation:rideOff 2s 1.6s cubic-bezier(.6,0,.9,.4) forwards;}
+  @keyframes rideOff{0%{transform:translateX(0);opacity:1}100%{transform:translateX(-80vw);opacity:0}}
+  .rider-inner{display:inline-block;transform:scaleX(-1);}
+  .angry{position:absolute;left:16%;bottom:150px;}
+  #s2.play .angry{animation:angryHide .4s 1.5s forwards;}
+  @keyframes angryHide{to{opacity:0}}
+  .parcel-fly{
+    position:absolute;left:14%;bottom:110px;font-size:clamp(40px,6vw,64px);
+    opacity:0;
+  }
+  #s2.play .parcel-fly{animation:yeet 1.5s .5s cubic-bezier(.3,0,.6,1) forwards;}
+  @keyframes yeet{
+    0%{opacity:1;transform:translate(0,0) rotate(0)}
+    60%{opacity:1;transform:translate(48vw,-240px) rotate(360deg)}
+    100%{opacity:1;transform:translate(min(62vw,660px),-20px) rotate(720deg)}
+  }
+  .pow{
+    position:absolute;right:8%;bottom:70px;opacity:0;transform:scale(.3) rotate(-10deg);
+  }
+  #s2.play .pow{animation:powin .5s 1.9s cubic-bezier(.2,1.6,.4,1) forwards;}
+  @keyframes powin{to{opacity:1;transform:scale(1) rotate(-6deg)}}
+  .vroom{position:absolute;left:2%;bottom:90px;opacity:0;font-weight:800;font-size:26px;color:var(--ink);}
+  #s2.play .vroom{animation:vroomout 1.2s 1.7s forwards;}
+  @keyframes vroomout{0%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(-140px)}}
+
+  /* ---------- SCENE 3: sad parcel ---------- */
+  #s3{background:var(--cream);}
+  .rain{position:absolute;inset:0;pointer-events:none;opacity:.25;
+    background-image:linear-gradient(var(--ink) 12px,transparent 12px);
+    background-size:2px 60px;animation:rainfall 1s linear infinite;}
+  @keyframes rainfall{to{background-position-y:60px}}
+  .sad-parcel{font-size:clamp(70px,11vw,120px);display:inline-block;}
+  #s3.play .sad-parcel{animation:sadwob 2.4s ease-in-out infinite;}
+  @keyframes sadwob{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(4px)}}
+  .tear{position:absolute;font-size:26px;opacity:0;}
+  #s3.play .tear{animation:tear 2s 1s ease-in infinite;}
+  @keyframes tear{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(60px)}}
+
+  /* ---------- SCENE 4: JoyBox entrance ---------- */
+  #s4{background:var(--teal);}
+  #s4 .panel-label{background:var(--white);color:var(--ink);}
+  .hero-wall{
+    background:var(--ink);
+    border:5px solid var(--white);
+    border-radius:28px;padding:24px;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+    box-shadow:12px 12px 0 rgba(27,20,100,.35);
+  }
+  .locker{
+    width:clamp(78px,11vw,104px);height:clamp(72px,10vw,96px);
+    background:var(--cream);border:3px solid var(--white);border-radius:14px;
+    position:relative;display:flex;align-items:center;justify-content:center;
+    font-size:32px;cursor:pointer;perspective:420px;
+  }
+  .locker .door{
+    position:absolute;inset:-3px;background:var(--marigold);
+    border:3px solid var(--white);border-radius:14px;
+    transform-origin:left center;transition:transform .6s cubic-bezier(.34,1.4,.5,1);
+    display:flex;align-items:center;justify-content:center;font-size:20px;
+  }
+  .locker.open .door{transform:rotateY(-115deg);}
+  .drop-parcel{position:absolute;top:-120px;left:50%;font-size:40px;opacity:0;transform:translateX(-50%);}
+  #s4.play .drop-parcel{animation:dropin 1s .6s cubic-bezier(.3,0,.5,1.3) forwards;}
+  @keyframes dropin{0%{opacity:1;top:-120px}100%{opacity:1;top:26px}}
+  .clunk{position:absolute;top:-40px;right:-70px;opacity:0;transform:scale(.4);}
+  #s4.play .clunk{animation:powin .45s 1.7s cubic-bezier(.2,1.6,.4,1) forwards;}
+  #s4 .caption{color:var(--white);}
+  #s4 .caption b{color:var(--marigold);}
+
+  /* ---------- SCENE 4.5: joy missions ---------- */
+  .bhaiya-row{display:flex;align-items:center;gap:16px;margin-bottom:26px;flex-wrap:wrap;justify-content:center;}
+  .bhaiya-row .bubble{max-width:300px;font-size:15px;}
+  .bhaiya-row .bubble::after{left:20px;}
+  .options{
+    display:none;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:4px;
+  }
+  .options.show{display:flex;}
+  .opt{
+    font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px;
+    background:var(--cream);color:var(--ink);
+    border:3px solid var(--cream);border-radius:14px;
+    padding:12px 18px;cursor:pointer;
+    box-shadow:4px 4px 0 rgba(255,246,229,.35);
+    transition:transform .15s;
+    animation:cardpop .4s cubic-bezier(.2,1.6,.4,1) both;
+  }
+  .opt:nth-child(2){animation-delay:.1s}
+  .opt:nth-child(3){animation-delay:.2s}
+  .opt:hover{transform:scale(1.06) rotate(-1deg);}
+
+  #sM{background:var(--coral);}
+  #sM .panel-label{background:var(--white);color:var(--ink);}
+  #sM .caption{color:var(--white);}
+  #sM .caption b{color:var(--marigold);}
+  .missions{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:14px;width:min(920px,94vw);
+  }
+  .mission{
+    background:var(--cream);border:3.5px solid var(--ink);border-radius:18px;
+    padding:14px 16px;display:flex;gap:12px;align-items:center;
+    box-shadow:5px 5px 0 var(--ink);
+    font-weight:600;font-size:14.5px;line-height:1.35;
+    transition:transform .15s;
+  }
+  .mission:hover{transform:rotate(-1.5deg) scale(1.03);}
+  .m-emoji{font-size:32px;flex-shrink:0;}
+  .dice-zone{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:30px;}
+  #rollBtn{background:var(--ink);border-color:var(--cream);}
+  .mission-card{
+    background:var(--marigold);border:4px solid var(--ink);border-radius:20px;
+    padding:16px 26px;font-weight:700;font-size:clamp(16px,2.4vw,21px);
+    box-shadow:6px 6px 0 var(--ink);max-width:520px;text-align:center;
+    transition:transform .3s cubic-bezier(.2,1.5,.4,1);
+  }
+  .mission-card.shake{animation:cardpop .45s cubic-bezier(.2,1.6,.4,1);}
+  @keyframes cardpop{0%{transform:scale(.6) rotate(-6deg)}100%{transform:scale(1) rotate(0)}}
+
+  /* ---------- SCENE 5: 2 AM joy ---------- */
+  #s5{background:var(--night);color:var(--cream);}
+  .moon{position:absolute;top:8%;right:10%;font-size:60px;animation:drift 10s ease-in-out infinite;}
+  .stars{position:absolute;inset:0;pointer-events:none;}
+  .stars span{position:absolute;font-size:14px;opacity:.7;animation:twinkle 2.4s ease-in-out infinite;}
+  @keyframes twinkle{0%,100%{opacity:.2}50%{opacity:.9}}
+  .unlock-btn{
+    font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:20px;
+    background:var(--coral);color:#fff;border:4px solid var(--cream);
+    border-radius:999px;padding:16px 34px;cursor:pointer;
+    box-shadow:0 0 0 0 rgba(255,77,109,.6);
+    animation:glow 1.8s infinite;
+    transition:transform .15s;
+  }
+  .unlock-btn:active{transform:scale(.94);}
+  @keyframes glow{0%{box-shadow:0 0 0 0 rgba(255,77,109,.6)}100%{box-shadow:0 0 0 26px rgba(255,77,109,0)}}
+  .night-locker{margin-top:26px;}
+  .night-locker .locker{background:var(--night);border-color:var(--cream);}
+  .night-locker .locker .door{background:var(--teal);border-color:var(--cream);}
+  .confetti{position:absolute;font-size:24px;opacity:0;pointer-events:none;}
+  #s5.party .confetti{animation:confetti 1.6s ease-out forwards;}
+  @keyframes confetti{
+    0%{opacity:1;transform:translate(0,0) rotate(0)}
+    100%{opacity:0;transform:translate(var(--cx),var(--cy)) rotate(540deg)}
+  }
+  .slurp{opacity:0;transform:scale(.4);}
+  #s5.party .slurp{animation:powin .5s .3s cubic-bezier(.2,1.6,.4,1) forwards;}
+
+  /* ---------- SCENE 5.5: surprise mode ---------- */
+  #s7{background:var(--cream);}
+  #s7 .mission{font-size:15px;}
+  .locker.glow{animation:boxglow 1.2s ease-in-out infinite;}
+  @keyframes boxglow{0%,100%{box-shadow:0 0 0 0 rgba(255,183,3,.9)}50%{box-shadow:0 0 34px 10px rgba(255,183,3,.9)}}
+  .sneak-stage{
+    position:relative;margin-top:24px;
+    width:min(460px,92vw);height:190px;
+    display:flex;align-items:flex-end;justify-content:center;
+  }
+  .sneaker{
+    position:absolute;bottom:6px;left:50%;
+    transform:translateX(-56vw);
+    font-size:52px;z-index:3;opacity:0;
+    transition:transform 1.6s ease-in-out,opacity .3s;
+    white-space:nowrap;
+  }
+  .sneaker.arrive{opacity:1;transform:translateX(-135px);}
+  .sneaker.arrive .sneaker-inner{animation:tiptoe .4s ease-in-out 4;}
+  @keyframes tiptoe{0%,100%{transform:scaleX(-1) translateY(0)}50%{transform:scaleX(-1) translateY(-7px)}}
+  .sneaker.flee{opacity:1;transform:translateX(56vw);transition:transform .8s cubic-bezier(.5,0,1,1);}
+  .sneaker-inner{display:inline-block;transform:scaleX(-1);} /* face right, towards the box */
+  .gift-hand{display:inline-block;font-size:30px;margin-left:-6px;transition:opacity .25s,transform .25s;}
+  .gift-hand.dropped{opacity:0;transform:translateY(-14px) scale(.5);}
+  .sneaker .dash{opacity:0;font-size:30px;margin-right:-6px;} /* trails BEHIND the runner */
+  .sneaker.flee .dash{opacity:1;transition:opacity .1s;}
+  .bday-pop.show{animation:bdaypop .5s cubic-bezier(.2,1.6,.4,1) forwards;}
+  @keyframes bdaypop{0%{transform:translateX(-50%) scale(0) rotate(-10deg)}100%{transform:translateX(-50%) scale(1) rotate(-4deg)}}
+
+  /* ---------- SCENE 6: finale ---------- */
+  #s6{background:var(--marigold);text-align:center;}
+  #s6 h2{font-size:clamp(34px,5.6vw,64px);line-height:1.02;max-width:22ch;}
+  #s6 h2 em{color:var(--coral);font-style:normal;}
+  .stats{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:34px;}
+  .stat{
+    background:var(--white);border:3.5px solid var(--ink);border-radius:18px;
+    padding:16px 22px;box-shadow:6px 6px 0 var(--ink);min-width:180px;
+  }
+  .stat .big{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:30px;color:var(--coral);}
+  .stat:nth-child(2) .big{color:var(--teal);}
+  .stat:nth-child(3) .big{color:var(--marigold-deep);}
+  .stat .small{font-size:13.5px;font-weight:500;margin-top:2px;}
+  .credit{margin-top:40px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:12.5px;opacity:.75;}
+
+  /* ---------- mobile fit ---------- */
+  @media (max-width:640px){
+    .scene{padding:48px 16px;}
+    .bubble{max-width:250px;font-size:14px;padding:11px 14px;}
+    .yeet-stage{height:290px;}
+    .gate{width:78px;height:210px;}
+    .gate-label{bottom:220px;font-size:11px;}
+    .angry{bottom:120px;left:8%;}
+    .parcel-fly{bottom:90px;}
+    .pow{right:4%;bottom:50px;}
+    .sticker{font-size:20px;padding:8px 16px;}
+    .stage{gap:18px;}
+    .unlock-btn{font-size:16px;padding:13px 22px;}
+    .opt{font-size:13.5px;padding:10px 14px;}
+    .mission-card{font-size:15px;padding:12px 18px;}
+    .hero-wall{padding:14px;gap:9px;}
+    .stats{gap:10px;}
+    .stat{min-width:140px;padding:12px 16px;}
+    .stat .big{font-size:24px;}
+    .sneak-stage{height:170px;}
+    .sneaker{font-size:44px;}
+    .sneaker.arrive{transform:translateX(-104px);}
+    .sneaker.flee{transform:translateX(56vw);}
+    .caption{font-size:14.5px;}
+    h1{font-size:40px;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important;}
+    .reveal{opacity:1;transform:none;}
+  }
+</style>
+</head>
+<body>
+
+<!-- SCENE 0 : TITLE -->
+<section class="scene" id="s0">
+  <span class="float" style="top:12%;left:12%">📦</span>
+  <span class="float" style="top:20%;left:82%;animation-delay:1s">🍜</span>
+  <span class="float" style="top:74%;left:8%;animation-delay:2s">🎁</span>
+  <span class="float" style="top:80%;left:86%;animation-delay:.5s">✨</span>
+  <div class="panel-label reveal">Team Outperform · IIM Lucknow</div>
+  <h1 class="reveal d1">The Tragic Tale of<br>a Hostel <span>Parcel</span> 📦</h1>
+  <p class="subtitle reveal d2">Missed calls. Thrown parcels. Lost deliveries.<br>…and how <b>JoyBox</b> fixed it all — plus secret gifts for your crush 👀</p>
+  <div class="scroll-cue reveal d3">scroll to witness the drama ↓</div>
+</section>
+
+<!-- SCENE 1 : STUDENT IN CLASS -->
+<section class="scene" id="s1">
+  <div class="panel-label reveal">11:47 AM · Somewhere in a lecture hall</div>
+  <div class="stage">
+    <div class="actor reveal d1">
+      <div class="bubble">"Sir hai kya? Gate pe hoon. Jaldi aao!!" 📞</div>
+      <div class="char phone-buzz">🛵</div>
+      <div style="font-weight:700">Delivery Bhaiya</div>
+    </div>
+    <div class="actor reveal d2">
+      <div class="missed">📵 7 missed calls</div>
+      <div class="char">🧑‍🎓</div>
+      <div style="font-weight:700">You (trapped)</div>
+    </div>
+    <div class="actor reveal d3">
+      <div class="bubble right">"No phones in MY class!" 😈</div>
+      <div class="prof-glare">🧑‍🏫</div>
+      <div style="font-weight:700">Prof</div>
+    </div>
+  </div>
+  <p class="caption reveal d4">You can't leave. Bhaiya can't wait. Something's about to go <b>terribly wrong.</b></p>
+</section>
+
+<!-- SCENE 2 : THE YEET -->
+<section class="scene" id="s2">
+  <div class="panel-label reveal">11:49 AM · Meanwhile, at the hostel gate…</div>
+  <div class="yeet-stage">
+    <div class="gate"></div>
+    <div class="gate-label">HOSTEL GATE</div>
+    <div class="angry bubble">"Theek hai!! 2 min hogaya… 😤 YEH LO."</div>
+    <div class="rider"><span class="rider-inner">🛵💨</span></div>
+    <div class="parcel-fly">📦</div>
+    <div class="vroom">VRRROOOM…</div>
+    <div class="pow sticker">FULL TOSS!! 💥</div>
+  </div>
+  <p class="caption reveal">One big throw later, your parcel does two full flips over the gate and crash-lands somewhere inside. Your fragile item? <b>Gone. Rest in pieces.</b></p>
+</section>
+
+<!-- SCENE 3 : SAD PARCEL -->
+<section class="scene" id="s3">
+  <div class="rain"></div>
+  <div class="panel-label reveal">That evening · The guard desk of forgotten things</div>
+  <div style="position:relative" class="reveal d1">
+    <span class="sad-parcel">📦</span>
+    <span class="tear" style="left:30%;top:60%">💧</span>
+    <div class="bubble" style="position:absolute;top:-90px;left:60px;">"koi mujhe ghar le jao…" 🥺</div>
+  </div>
+  <p class="caption reveal d2">Dented. Rained on. Sitting between 47 unclaimed parcels and someone's Amazon return from 2024. Your roommate says he "thinks he saw it somewhere." <b>He did not.</b></p>
+</section>
+
+<!-- SCENE 4 : ENTER JOYBOX -->
+<section class="scene" id="s4">
+  <div class="panel-label reveal">And then… the hostel got a JoyBox 🦸</div>
+  <div class="sticker reveal d1" style="margin-bottom:30px;background:var(--marigold);color:var(--ink)">JOYBOX 🔐</div>
+  <div class="bhaiya-row reveal d2">
+    <span class="char" style="font-size:clamp(44px,6vw,64px)">🛵</span>
+    <div class="bubble">"Box no. 4 mein rakh diya! It locked itself. Aapko message chala gaya ✅"</div>
+  </div>
+  <div style="position:relative" class="reveal d2">
+    <div class="drop-parcel">📦</div>
+    <div class="clunk sticker" style="font-size:20px;padding:8px 16px">CLICK. LOCKED. 🔒</div>
+    <div class="hero-wall">
+      <div class="locker"><span>📦</span><div class="door">🔒</div></div>
+      <div class="locker"><span>🎁</span><div class="door">🔒</div></div>
+      <div class="locker"><span>💌</span><div class="door">🔒</div></div>
+      <div class="locker"><span>🍜</span><div class="door">🔒</div></div>
+      <div class="locker"><span>📚</span><div class="door">🔒</div></div>
+      <div class="locker"><span>📦</span><div class="door">🔒</div></div>
+    </div>
+  </div>
+  <p class="caption reveal d3">Here's how it works: bhaiya reaches the hostel entrance → any empty box pops open → he places your parcel inside → the door <b>locks itself</b> → your phone instantly gets a message: <b>"Parcel in Box 4 📦"</b>. Bhaiya leaves happy. No calls. No throwing. No waiting.</p>
+</section>
+
+<!-- SCENE 5 : 2AM JOY -->
+<section class="scene" id="s5">
+  <div class="moon">🌙</div>
+  <div class="stars">
+    <span style="top:12%;left:20%">✦</span><span style="top:22%;left:70%;animation-delay:.6s">✦</span>
+    <span style="top:35%;left:40%;animation-delay:1.1s">✦</span><span style="top:15%;left:50%;animation-delay:.3s">✦</span>
+  </div>
+  <div class="panel-label reveal" style="background:var(--cream);color:var(--ink)">The box never sleeps · Works round the clock</div>
+  <p class="caption reveal d1" style="margin-bottom:24px">Your parcel doesn't follow your timetable — and now it doesn't have to. Class till 6? Gym till 10? Studying till 2 AM? <b style="color:var(--marigold)">Your parcel waits safely in the box</b> until YOU come for it. And opening it is simple — try the demo:</p>
+  <button class="unlock-btn reveal d1" id="unlock">📲 Tap to Unlock My JoyBox</button>
+  <div class="options" id="options">
+    <button class="opt">🔢 Enter Secret OTP</button>
+    <button class="opt">📷 Scan QR Code</button>
+    <button class="opt">🎲 Fun Task Mode</button>
+  </div>
+  <div class="mission-card reveal d1" id="nightMission" style="display:none;margin-top:6px"></div>
+  <button class="unlock-btn reveal d1" id="doneBtn" style="display:none;background:var(--teal);animation:none">✅ Done it! Open the box</button>
+  <div class="night-locker reveal d2" style="position:relative">
+    <div class="locker" id="nightLocker" style="width:130px;height:120px;font-size:44px;">
+      <span>📦</span><div class="door">🔒</div>
+    </div>
+    <span class="confetti" style="--cx:-80px;--cy:-90px;left:0;top:0">🎉</span>
+    <span class="confetti" style="--cx:90px;--cy:-110px;right:0;top:0">✨</span>
+    <span class="confetti" style="--cx:-60px;--cy:70px;left:10px;bottom:0">🎊</span>
+    <span class="confetti" style="--cx:100px;--cy:60px;right:10px;bottom:0">🎉</span>
+  </div>
+  <div class="slurp sticker" style="margin-top:26px;background:var(--teal)">PARCEL SAFELY IN HAND 📦✨</div>
+  <p class="caption reveal d3">Three ways in: <b style="color:var(--marigold)">secret OTP, QR scan, or a fun task.</b> Only YOUR phone works on YOUR box — no one else can touch your parcel. Not your roommate. Not even the guard.</p>
+</section>
+
+<!-- SCENE 4.5 : JOY MISSIONS -->
+<section class="scene" id="sM">
+  <div class="panel-label reveal">That "🎲 Fun Task" option? Here's the fun part</div>
+  <div class="sticker reveal d1" style="background:var(--coral);margin-bottom:26px">WANT YOUR PARCEL? EARN IT. 😏</div>
+  <p class="caption reveal d1" style="margin-top:0;margin-bottom:30px">Feeling playful? Switch on <b>Joy Mode</b> — the box throws you a random fun task before it opens: dance, push-ups, a selfie with 5 friends, a loud song… Complete it, and the whole corridor gets a free show. Try it 👇</p>
+  <div class="dice-zone reveal d2">
+    <button class="unlock-btn" id="rollBtn" style="animation:none">🎲 Roll me a Joy Mission</button>
+    <div class="mission-card" id="missionCard"><span id="missionText">Your mission appears here…</span></div>
+  </div>
+  <p class="caption reveal d3">Not in the mood? Normal unlock is always there. But every completed task earns <b>Joy Points</b> — top scorer of the month wins a free midnight snack drop. 🍫</p>
+</section>
+
+<!-- SCENE 5.5 : SURPRISE MODE -->
+<section class="scene" id="s7">
+  <div class="panel-label reveal">It's not just for parcels 🎁</div>
+  <div class="missions reveal d1" style="max-width:760px">
+    <div class="mission"><span class="m-emoji">🎂</span><span class="m-text"><b>Birthday Glow:</b> on your birthday, your box lights up all day. Friends fill it with gifts — you open one glowing box of love.</span></div>
+    <div class="mission"><span class="m-emoji">💌</span><span class="m-text"><b>Anonymous Crush Mode:</b> drop a gift in their box without your name. Their phone just says: <i>"From: your secret admirer 😉"</i>. Your identity stays locked forever.</span></div>
+  </div>
+  <div class="dice-zone reveal d2" style="flex-direction:row;flex-wrap:wrap;justify-content:center">
+    <button class="unlock-btn" id="bdayBtn" style="animation:none;background:var(--coral)">🎂 Birthday surprise</button>
+    <button class="unlock-btn" id="crushBtn" style="animation:none;background:var(--ink)">💌 Gift your crush anonymously</button>
+  </div>
+  <div class="sneak-stage reveal d2" id="sneakStage">
+    <div class="sneaker" id="sneaker"><span class="dash" id="dash">💨</span><span class="sneaker-inner" id="sneakerInner">🚶</span><span class="gift-hand" id="giftHand">💌</span></div>
+    <div class="night-locker" style="position:relative">
+      <div class="locker" id="bdayLocker" style="width:130px;height:120px;font-size:44px;background:var(--cream);border-color:var(--ink)">
+        <span>🎁</span><div class="door" style="background:var(--coral);border-color:var(--ink)">🔒</div>
+      </div>
+      <div class="bday-pop sticker" id="bdayPop" style="position:absolute;top:-56px;left:50%;transform:translateX(-50%) scale(0);font-size:20px;padding:8px 18px;background:var(--marigold);color:var(--ink)">HAPPY BIRTHDAY!! 🎂</div>
+    </div>
+  </div>
+  <p class="caption reveal d3">Sneak in. Drop the gift. Run. 🤫 The box keeps your parcel safe — <b>and your secrets safer.</b></p>
+</section>
+
+<!-- SCENE 6 : FINALE -->
+<section class="scene" id="s6">
+  <div class="panel-label reveal">The pitch, in one line</div>
+  <h2 class="reveal d1">Other boxes just store parcels.<br><em>Ours makes you dance for them.</em></h2>
+  <p class="caption reveal d2" style="margin-top:14px">Safe parcels on serious days. Silly missions on playful days. Tiny moments of joy, every single day.</p>
+  <div class="stats">
+    <div class="stat reveal d2"><div class="big">1 tap</div><div class="small">to open — OTP, QR, or a fun task</div></div>
+    <div class="stat reveal d3"><div class="big">0</div><div class="small">parcels thrown, lost or "borrowed"</div></div>
+    <div class="stat reveal d4"><div class="big">24×7</div><div class="small">pickup — your parcel waits, you don't rush</div></div>
+  </div>
+  <div class="credit reveal d4">JoyBox · Team Outperform · IIM Lucknow</div>
+</section>
+
+<script>
+  // ---- Replay animations every time you scroll to a scene (up OR down) ----
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){ e.target.classList.add('in'); }
+      else{ e.target.classList.remove('in'); }
+    });
+  },{threshold:.25});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+  // Scene-level: add 'play' when visible, remove when you leave so it replays
+  const visibleScenes = new Set();
+  const sceneIO = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){
+        e.target.classList.add('play');
+        visibleScenes.add(e.target.id);
+      } else {
+        e.target.classList.remove('play');
+        visibleScenes.delete(e.target.id);
+      }
+    });
+  },{threshold:.4});
+  document.querySelectorAll('.scene').forEach(s=>sceneIO.observe(s));
+
+  // ---- Keep the screen alive: loop the big animations like a GIF ----
+  function loopScene(id, every){
+    setInterval(()=>{
+      if(!visibleScenes.has(id)) return;
+      const s = document.getElementById(id);
+      s.classList.remove('play');
+      void s.offsetWidth;           // force restart
+      s.classList.add('play');
+    }, every);
+  }
+  loopScene('s2', 5000);  // the parcel throw replays every 5s
+  loopScene('s4', 4000);  // the parcel drop replays every 4s
+
+  // Scene 4: lockers clickable
+  document.querySelectorAll('#s4 .locker').forEach(l=>{
+    l.addEventListener('click',()=>l.classList.toggle('open'));
+  });
+
+  // ---- Fun tasks list (shared) ----
+  const missionsList = [
+    "🕺 Dance for 10 seconds — the corridor is your stage!",
+    "💪 Do 5 push-ups, right now. The box is counting.",
+    "🤳 Take a selfie with 5 friends at the box!",
+    "🎤 Sing one line of any song. LOUDLY.",
+    "🙏 Give the security guard a nice compliment.",
+    "😂 Tell the box your best joke.",
+    "🤝 High-five 3 people in the corridor.",
+    "🦆 Walk like a duck from the stairs to the box.",
+    "🌀 Spin around 5 times, then open the box (good luck).",
+    "📣 Shout 'I LOVE MY HOSTEL!' so the next floor hears it."
+  ];
+  const randomMission = ()=> missionsList[Math.floor(Math.random()*missionsList.length)];
+
+  // Act 5: roll button — new random task on every click
+  const rollBtn = document.getElementById('rollBtn');
+  const missionCard = document.getElementById('missionCard');
+  const missionText = document.getElementById('missionText');
+  rollBtn.addEventListener('click',()=>{
+    missionText.textContent = randomMission();
+    missionCard.classList.remove('shake'); void missionCard.offsetWidth;
+    missionCard.classList.add('shake');
+    rollBtn.textContent = "🎲 Give me another one";
+  });
+
+  // 2AM scene: main button reveals hidden unlock options.
+  // OTP / QR open the box directly. Fun Task gives a new random task on every click.
+  const btn = document.getElementById('unlock');
+  const options = document.getElementById('options');
+  const doneBtn = document.getElementById('doneBtn');
+  const nightMission = document.getElementById('nightMission');
+  const nl = document.getElementById('nightLocker');
+  const s5 = document.getElementById('s5');
+  const [optOTP, optQR, optTask] = options.querySelectorAll('.opt');
+
+  function openBox(msg){
+    nl.classList.add('open');
+    s5.classList.remove('party'); void s5.offsetWidth;
+    s5.classList.add('party');
+    btn.textContent = msg;
+  }
+  btn.addEventListener('click',()=>{
+    options.classList.toggle('show');
+    if(options.classList.contains('show')) btn.textContent = "👇 Choose how to unlock";
+  });
+  optOTP.addEventListener('click',()=>{
+    nightMission.style.display='none'; doneBtn.style.display='none';
+    openBox("🔢 OTP correct → 🔓 Box opened! 📦🎉");
+  });
+  optQR.addEventListener('click',()=>{
+    nightMission.style.display='none'; doneBtn.style.display='none';
+    openBox("📷 QR scanned → 🔓 Box opened! 📦🎉");
+  });
+  optTask.addEventListener('click',()=>{
+    nl.classList.remove('open');
+    nightMission.textContent = randomMission();
+    nightMission.style.display = 'inline-block';
+    nightMission.classList.remove('shake'); void nightMission.offsetWidth;
+    nightMission.classList.add('shake');
+    doneBtn.style.display = 'inline-block';
+    doneBtn.textContent = "✅ Done it! Open the box";
+    optTask.textContent = "🎲 Different task please";
+  });
+  doneBtn.addEventListener('click',()=>{
+    openBox("🎉 Task complete!");
+    doneBtn.textContent = "🔓 Box opened! 📦🎉";
+  });
+  // Surprise scene: birthday + anonymous crush buttons (share the demo locker)
+  const bdayBtn = document.getElementById('bdayBtn');
+  const crushBtn = document.getElementById('crushBtn');
+  const bdayLocker = document.getElementById('bdayLocker');
+  const bdayPop = document.getElementById('bdayPop');
+  function popSticker(text, bg, fg){
+    bdayPop.textContent = text;
+    bdayPop.style.background = bg;
+    bdayPop.style.color = fg;
+    bdayPop.classList.remove('show'); void bdayPop.offsetWidth;
+    bdayPop.classList.add('show');
+  }
+  bdayBtn.addEventListener('click',()=>{
+    const sneaker = document.getElementById('sneaker');
+    sneaker.classList.remove('arrive','flee');
+    bdayLocker.classList.add('glow');
+    bdayLocker.querySelector('span').textContent = '🎁';
+    setTimeout(()=>bdayLocker.classList.add('open'),500);
+    popSticker('HAPPY BIRTHDAY!! 🎂','var(--marigold)','var(--ink)');
+    bdayBtn.textContent = "🎉 Box is glowing! Gifts inside 🎁";
+  });
+  crushBtn.addEventListener('click',()=>{
+    const sneaker = document.getElementById('sneaker');
+    const sneakerInner = document.getElementById('sneakerInner');
+    const giftHand = document.getElementById('giftHand');
+    crushBtn.disabled = true;
+    crushBtn.textContent = "🤫 shhh… watch";
+
+    // reset everything to the start
+    bdayLocker.classList.remove('open','glow');
+    bdayLocker.querySelector('span').textContent = ' ';
+    bdayPop.classList.remove('show');
+    sneaker.classList.remove('arrive','flee');
+    sneakerInner.textContent = '🚶';
+    giftHand.classList.remove('dropped');
+    giftHand.style.display = 'inline-block';
+    void sneaker.offsetWidth;
+
+    // 1) boy tiptoes in from the left, gift 💌 in hand
+    sneaker.classList.add('arrive');
+    // 2) he reaches the box — door opens
+    setTimeout(()=>bdayLocker.classList.add('open'), 1700);
+    // 3) he places the gift inside (leaves his hand, appears in box)
+    setTimeout(()=>{
+      giftHand.classList.add('dropped');
+      bdayLocker.querySelector('span').textContent = '💌';
+    }, 2300);
+    // 4) door closes, box glows — gift is safely kept there
+    setTimeout(()=>{ bdayLocker.classList.remove('open'); bdayLocker.classList.add('glow'); }, 3000);
+    // 5) a guilty look... then RUN!!
+    setTimeout(()=>{
+      sneakerInner.textContent = '🏃';
+      sneaker.classList.remove('arrive');   // must remove, or the walking position overrides the run
+      sneaker.classList.add('flee');
+    }, 3600);
+    // 6) the reveal sticker
+    setTimeout(()=>{
+      popSticker('FROM: SECRET ADMIRER 😉','var(--coral)','#fff');
+      crushBtn.textContent = "💌 Delivered. They'll never know. (tap to replay)";
+      crushBtn.disabled = false;
+    }, 4500);
+  });
+  bdayLocker.addEventListener('click',()=>bdayLocker.classList.toggle('open'));
+
+  nl.addEventListener('click',()=>nl.classList.toggle('open'));
+</script>
+</body>
+</html>
